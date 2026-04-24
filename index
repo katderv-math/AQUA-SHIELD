@@ -1,0 +1,672 @@
+<!DOCTYPE html>
+<html lang="el">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1" />
+<title>Laser Flood-Sensor · Η Εφαπτομένη της Διάσωσης</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0a1020;
+    --bg-2: #05080f;
+    --panel: #0f1830;
+    --panel-2: #0a1124;
+    --border: #1f3a5f;
+    --cyan: #5fffff;
+    --cyan-dim: #7ad7ff;
+    --text: #d6f1ff;
+    --muted: #7da6c7;
+    --red: #ff5566;
+    --green: #6cff9c;
+    --yellow: #ffd24a;
+    --magenta: #c47bff;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    font-family: 'Inter', system-ui, sans-serif;
+    background:
+      radial-gradient(ellipse at top, #0d1730 0%, #05080f 50%, #04060c 100%),
+      repeating-linear-gradient(0deg, transparent 0 2px, rgba(95,255,255,.02) 2px 4px);
+    color: var(--text);
+    min-height: 100vh;
+    -webkit-font-smoothing: antialiased;
+  }
+  .wrap { max-width: 1200px; margin: 0 auto; padding: 24px 20px; }
+  header {
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+    gap: 12px; margin-bottom: 18px;
+  }
+  .brand { display: flex; align-items: center; gap: 12px; }
+  .logo {
+    width: 44px; height: 44px; border-radius: 10px;
+    background: linear-gradient(135deg, #36e0ff, #1a7bff);
+    display: grid; place-items: center;
+    font-weight: 900; font-size: 26px; color: #051226;
+    box-shadow: 0 0 28px rgba(54,224,255,.4);
+  }
+  h1 {
+    font-size: 22px; margin: 0; font-weight: 900; letter-spacing: -.01em;
+    text-shadow: 0 0 10px rgba(95,255,255,.5), 0 0 20px rgba(95,255,255,.25);
+  }
+  .sub { font-size: 12px; color: #9fcde6; font-family: 'JetBrains Mono', monospace; margin-top: 2px; }
+  .stats { display: flex; gap: 8px; }
+  .stat {
+    background: linear-gradient(180deg, #11203d, #0a142b);
+    border: 1px solid #1f3a5f;
+    border-radius: 10px;
+    padding: 8px 12px;
+    text-align: center;
+    min-width: 70px;
+  }
+  .stat-label { font-size: 10px; color: #9fcde6; text-transform: uppercase; letter-spacing: .08em; }
+  .stat-value { font-size: 20px; font-weight: 900; }
+  .stat .cyan { color: var(--cyan); text-shadow: 0 0 8px rgba(95,255,255,.6); }
+  .stat .yellow { color: var(--yellow); }
+
+  .grid {
+    display: grid; grid-template-columns: 1fr; gap: 16px;
+  }
+  @media (min-width: 1000px) {
+    .grid { grid-template-columns: 1fr 360px; }
+  }
+
+  .panel {
+    background: linear-gradient(180deg, #11203d, #0a132b);
+    border: 1px solid #1f3a5f;
+    border-radius: 14px;
+    box-shadow: 0 4px 24px rgba(0,0,0,.4), inset 0 1px 0 rgba(95,255,255,.08);
+    padding: 14px;
+  }
+  .panel-head {
+    display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px;
+  }
+  .badge {
+    display: inline-block; padding: 3px 10px; border-radius: 999px;
+    font-size: 11px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase;
+    background: rgba(0, 200, 255, .12); color: #6ff5ff; border: 1px solid #1d6f8a;
+  }
+  .pulse { animation: pulse 2s ease-in-out infinite; }
+  @keyframes pulse {
+    0%, 100% { box-shadow: 0 0 8px rgba(95,255,255,.3); }
+    50% { box-shadow: 0 0 20px rgba(95,255,255,.6); }
+  }
+
+  .canvas-wrap {
+    position: relative; width: 100%; aspect-ratio: 16/10;
+    background: #03060d; border-radius: 10px; overflow: hidden;
+    border: 1px solid #143557;
+  }
+  canvas { display: block; width: 100%; height: 100%; }
+
+  .verdict { margin-top: 12px; min-height: 64px; }
+  .v-card { padding: 12px 14px; border-radius: 10px; }
+  .v-success { border: 1px solid rgba(108,255,156,.45); background: rgba(20,60,30,.35); color: #c9ffdc; }
+  .v-fail { border: 1px solid rgba(255,80,90,.45); background: rgba(60,15,20,.4); color: #ffd0d4; }
+  .v-miss { border: 1px solid rgba(255,210,74,.45); background: rgba(60,45,15,.35); color: #fff0c4; }
+  .v-title { font-weight: 900; font-size: 17px; }
+  .v-sub { font-family: 'JetBrains Mono', monospace; font-size: 13px; opacity: .85; margin-top: 4px; }
+  .v-hint { color: #9fcde6; font-family: 'JetBrains Mono', monospace; font-size: 13px; padding: 0 4px; }
+
+  .label-mini {
+    font-size: 11px; color: #9fcde6; text-transform: uppercase; letter-spacing: .08em; margin-bottom: 8px;
+  }
+  .data-line { font-family: 'JetBrains Mono', monospace; font-size: 14px; line-height: 1.7; }
+  .data-line .k { color: #9fcde6; }
+  .data-line .v { color: #d6f1ff; font-weight: 700; }
+  .data-line .red { color: #ffb0b0; }
+
+  input.laser {
+    background: #060f1f; border: 1px solid #1d6f8a; color: #b6f3ff;
+    padding: 10px 12px; border-radius: 8px; font-family: 'JetBrains Mono', monospace;
+    font-size: 16px; width: 100%; outline: none;
+    box-shadow: inset 0 0 12px rgba(95,255,255,.08);
+    transition: all .15s;
+  }
+  input.laser:focus {
+    border-color: #5fffff;
+    box-shadow: 0 0 0 3px rgba(95,255,255,.15), inset 0 0 12px rgba(95,255,255,.18);
+  }
+
+  button { font-family: inherit; cursor: pointer; }
+  .btn-fire {
+    flex: 1;
+    background: linear-gradient(135deg, #e63346, #ff6038);
+    color: white; font-weight: 800; font-size: 15px; letter-spacing: .08em;
+    text-transform: uppercase; padding: 12px 18px; border-radius: 8px;
+    border: 1px solid #ff7077;
+    box-shadow: 0 0 24px rgba(230,51,70,.35), inset 0 1px 0 rgba(255,180,180,.5);
+    transition: all .15s;
+  }
+  .btn-fire:hover:not(:disabled) {
+    box-shadow: 0 0 36px rgba(230,51,70,.6), inset 0 1px 0 rgba(255,180,180,.6);
+    transform: translateY(-1px);
+  }
+  .btn-fire:disabled { opacity: .4; cursor: not-allowed; }
+
+  .btn-ghost {
+    background: #11203d; color: #d6f1ff; font-weight: 600;
+    padding: 10px 14px; border-radius: 8px; font-size: 13px;
+    border: 1px solid #1f3a5f;
+    transition: all .15s;
+  }
+  .btn-ghost:hover { background: #182d52; border-color: #5fffff; }
+
+  .btns-row { display: flex; gap: 8px; margin-top: 12px; }
+
+  .tip { margin-top: 10px; font-size: 12px; color: #9fcde6; font-family: 'JetBrains Mono', monospace; }
+
+  ol.method { padding-left: 22px; margin: 6px 0 0 0; }
+  ol.method li {
+    font-family: 'JetBrains Mono', monospace; font-size: 13px; color: #b9d8ec;
+    padding: 6px 0; border-bottom: 1px dashed #1f3a5f;
+  }
+  ol.method li:last-child { border-bottom: none; }
+  ol.method .formula { color: #b6f3ff; }
+
+  .solution {
+    margin-top: 12px; padding: 10px 12px; border-radius: 10px;
+    background: rgba(30,80,40,.25); border: 1px solid rgba(108,255,156,.35);
+  }
+  .solution-l { font-family: 'JetBrains Mono', monospace; font-weight: 800; color: #c9ffdc; }
+
+  .scenario { font-size: 14px; color: #d6f1ff; line-height: 1.55; }
+  .scenario .accent { color: #b6f3ff; font-weight: 700; }
+
+  footer { margin-top: 20px; text-align: center; font-size: 12px; color: #5985a3; font-family: 'JetBrains Mono', monospace; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="brand">
+      <div class="logo">λ</div>
+      <div>
+        <h1>LASER FLOOD-SENSOR</h1>
+        <div class="sub">Η Εφαπτομένη της Διάσωσης · Β' Λυκείου</div>
+      </div>
+    </div>
+    <div class="stats">
+      <div class="stat"><div class="stat-label">Σκορ</div><div class="stat-value cyan" id="score">0</div></div>
+      <div class="stat"><div class="stat-label">Σερί</div><div class="stat-value yellow" id="streak">0🔥</div></div>
+      <div class="stat"><div class="stat-label">Ακρίβεια</div><div class="stat-value cyan" id="accuracy">0%</div></div>
+    </div>
+  </header>
+
+  <div class="grid">
+    <!-- Canvas panel -->
+    <div class="panel">
+      <div class="panel-head">
+        <div style="display:flex;align-items:center;gap:10px;">
+          <span class="badge pulse">● LIVE FEED</span>
+          <span style="font-size:12px;color:#9fcde6;font-family:'JetBrains Mono',monospace;">Anti-Flood Channel · Sensor Array</span>
+        </div>
+        <button class="btn-ghost" id="newBtn">⟳ Νέα Αποστολή</button>
+      </div>
+      <div class="canvas-wrap">
+        <canvas id="cvs"></canvas>
+      </div>
+      <div class="verdict" id="verdict">
+        <div class="v-hint">Υπολόγισε την κλίση λ ώστε η ακτίνα να είναι αυστηρά εφαπτομένη στην παραβολή.</div>
+      </div>
+    </div>
+
+    <!-- Side panel -->
+    <div style="display:flex;flex-direction:column;gap:14px;">
+      <div class="panel">
+        <div class="label-mini">Δεδομένα Αποστολής</div>
+        <div class="data-line">
+          <div><span class="k">Παραβολή:</span> <span class="v" id="eqText"></span></div>
+          <div><span class="k">Σημείο εκπομπής:</span> <span class="v red" id="srcText"></span></div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="label-mini">Δώσε την κλίση λ του Laser</div>
+        <input id="slope" class="laser" inputmode="decimal" autocomplete="off" placeholder="π.χ. -3 ή 4" />
+        <div class="btns-row">
+          <button class="btn-fire" id="fireBtn">⚡ Fire Laser</button>
+          <button class="btn-ghost" id="hintBtn">💡 Υπόδειξη</button>
+        </div>
+        <div class="tip">Tip: Από εξωτερικό σημείο υπάρχουν 2 εφαπτόμενες — οποιαδήποτε από τις δύο μετράει.</div>
+      </div>
+
+      <div class="panel" id="hintPanel" style="display:none;">
+        <div class="panel-head" style="margin-bottom:6px;">
+          <div class="label-mini" style="color:#ffd24a;">💡 Μέθοδος Επίλυσης</div>
+          <button class="btn-ghost" id="solBtn" style="font-size:11px;padding:6px 10px;">Δείξε Λύση</button>
+        </div>
+        <ol class="method" id="methodList"></ol>
+        <div id="solBox" style="display:none;"></div>
+      </div>
+
+      <div class="panel">
+        <div class="label-mini">📖 Σενάριο</div>
+        <div class="scenario">
+          Η Έξυπνη Πόλη έχει εγκαταστήσει το αντιπλημμυρικό κανάλι (την παραβολή).
+          Ο αισθητήρας λέιζερ πρέπει να «γλείφει» την επιφάνεια του νερού για να
+          μετράει την στάθμη χωρίς να βρέχονται τα ηλεκτρονικά. Βρες την ακριβή
+          κλίση λ ώστε η ακτίνα να είναι <span class="accent">αυστηρά εφαπτομένη</span>.
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <footer>Smart City Sensor Network · Διακρίνουσα = 0 ⇒ Εφαπτομένη</footer>
+</div>
+
+<script>
+(function () {
+  // ====== STATE ======
+  let mission = generateMission();
+  let firedSlope = null;
+  let verdict = null;
+  let animProgress = 0;
+  let animRaf = null;
+  let score = 0;
+  let attempts = 0;
+  let streak = 0;
+  let usedSolution = false;
+  let showHints = false;
+  let showSolution = false;
+
+  // ====== DOM ======
+  const cvs = document.getElementById('cvs');
+  const ctx = cvs.getContext('2d');
+  const eqText = document.getElementById('eqText');
+  const srcText = document.getElementById('srcText');
+  const slopeInput = document.getElementById('slope');
+  const fireBtn = document.getElementById('fireBtn');
+  const newBtn = document.getElementById('newBtn');
+  const hintBtn = document.getElementById('hintBtn');
+  const solBtn = document.getElementById('solBtn');
+  const hintPanel = document.getElementById('hintPanel');
+  const methodList = document.getElementById('methodList');
+  const solBox = document.getElementById('solBox');
+  const verdictEl = document.getElementById('verdict');
+  const scoreEl = document.getElementById('score');
+  const streakEl = document.getElementById('streak');
+  const accEl = document.getElementById('accuracy');
+
+  // ====== UTILS ======
+  function randInt(lo, hi) { return Math.floor(Math.random() * (hi - lo + 1)) + lo; }
+  function parabolaY(x, beta, gamma) { return -x * x + beta * x + gamma; }
+  function lineY(x, slope, x0, y0) { return slope * (x - x0) + y0; }
+  function fmt(n, d) {
+    if (Number.isInteger(n)) return String(n);
+    return Number(n).toFixed(d == null ? 2 : d);
+  }
+  function signed(n) {
+    if (n >= 0) return '+ ' + n;
+    return '- ' + Math.abs(n);
+  }
+
+  // Generate mission with INTEGER tangent slopes (both)
+  function generateMission() {
+    for (let i = 0; i < 4000; i++) {
+      const beta = randInt(1, 10);
+      const gamma = randInt(1, 10);
+      const vertexY = (beta * beta) / 4 + gamma;
+      const candX = randInt(-3, Math.max(beta + 4, 12));
+      const parAt = -candX * candX + beta * candX + gamma;
+      const minOff = 3 + Math.floor(Math.random() * 7);
+      const y0 = Math.max(parAt + minOff, Math.ceil(vertexY) + 2);
+      const x0 = candX;
+      if (y0 - parAt < 3) continue;
+
+      // λ² + Bλ + C = 0
+      const B = 4 * x0 - 2 * beta;
+      const C = beta * beta - 4 * y0 + 4 * gamma;
+      const disc = B * B - 4 * C;
+      if (disc < 0) continue;
+      const sq = Math.sqrt(disc);
+      const sqR = Math.round(sq);
+      if (sqR * sqR !== disc) continue;
+      if (((-B + sqR) & 1) !== 0) continue;
+      const s1 = (-B + sqR) / 2;
+      const s2 = (-B - sqR) / 2;
+      if (s1 === s2) continue;
+      return { beta, gamma, x0, y0, tangentSlopes: [s1, s2] };
+    }
+    return { beta: 4, gamma: 1, x0: 0, y0: 5, tangentSlopes: [-4, 4] };
+  }
+
+  // ====== VIEWPORT ======
+  function getViewport(m) {
+    const { beta, gamma, x0, y0 } = m;
+    const vertexX = beta / 2;
+    const vertexY = (beta * beta) / 4 + gamma;
+    const root = Math.sqrt(beta * beta + 4 * gamma);
+    const xR = (beta + root) / 2;
+    const xL = (beta - root) / 2;
+    const xMin = Math.floor(Math.min(xL - 1, x0 - 2, -2));
+    const xMax = Math.ceil(Math.max(xR + 1, x0 + 2, vertexX + 4));
+    const yMax = Math.ceil(Math.max(vertexY + 3, y0 + 2));
+    const yMin = Math.floor(Math.min(-3, y0 - 4));
+    return { xMin, xMax, yMin, yMax };
+  }
+
+  // ====== DRAW ======
+  function draw() {
+    const dpr = window.devicePixelRatio || 1;
+    const rect = cvs.getBoundingClientRect();
+    if (cvs.width !== Math.round(rect.width * dpr) || cvs.height !== Math.round(rect.height * dpr)) {
+      cvs.width = Math.round(rect.width * dpr);
+      cvs.height = Math.round(rect.height * dpr);
+    }
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    const W = rect.width, H = rect.height;
+
+    const vp = getViewport(mission);
+    const { xMin, xMax, yMin, yMax } = vp;
+    const padX = 36, padY = 24;
+    const plotW = W - padX * 2;
+    const plotH = H - padY * 2;
+    const sx = (x) => padX + ((x - xMin) / (xMax - xMin)) * plotW;
+    const sy = (y) => padY + (1 - (y - yMin) / (yMax - yMin)) * plotH;
+
+    // Background
+    const bg = ctx.createRadialGradient(W / 2, H * 0.4, 50, W / 2, H / 2, Math.max(W, H));
+    bg.addColorStop(0, '#0d1730');
+    bg.addColorStop(1, '#05080f');
+    ctx.fillStyle = bg;
+    ctx.fillRect(0, 0, W, H);
+
+    // Scanlines
+    ctx.globalAlpha = 0.06;
+    ctx.fillStyle = '#5fffff';
+    for (let y = 0; y < H; y += 3) ctx.fillRect(0, y, W, 1);
+    ctx.globalAlpha = 1;
+
+    // Grid
+    ctx.strokeStyle = 'rgba(80,200,255,.08)';
+    ctx.lineWidth = 1;
+    for (let x = Math.ceil(xMin); x <= xMax; x++) {
+      ctx.beginPath(); ctx.moveTo(sx(x), padY); ctx.lineTo(sx(x), H - padY); ctx.stroke();
+    }
+    for (let y = Math.ceil(yMin); y <= yMax; y++) {
+      ctx.beginPath(); ctx.moveTo(padX, sy(y)); ctx.lineTo(W - padX, sy(y)); ctx.stroke();
+    }
+
+    // Axes
+    ctx.strokeStyle = 'rgba(140,220,255,.5)';
+    ctx.lineWidth = 1.4;
+    if (yMin <= 0 && yMax >= 0) { ctx.beginPath(); ctx.moveTo(padX, sy(0)); ctx.lineTo(W - padX, sy(0)); ctx.stroke(); }
+    if (xMin <= 0 && xMax >= 0) { ctx.beginPath(); ctx.moveTo(sx(0), padY); ctx.lineTo(sx(0), H - padY); ctx.stroke(); }
+
+    // Tick labels
+    ctx.fillStyle = 'rgba(160,220,255,.65)';
+    ctx.font = '11px JetBrains Mono, monospace';
+    ctx.textAlign = 'center'; ctx.textBaseline = 'top';
+    const yAxisScreen = (yMin <= 0 && yMax >= 0) ? sy(0) : H - padY;
+    for (let x = Math.ceil(xMin); x <= xMax; x++) { if (x === 0) continue; ctx.fillText(String(x), sx(x), yAxisScreen + 4); }
+    ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
+    const xAxisScreen = (xMin <= 0 && xMax >= 0) ? sx(0) : padX;
+    for (let y = Math.ceil(yMin); y <= yMax; y++) { if (y === 0) continue; ctx.fillText(String(y), xAxisScreen - 6, sy(y)); }
+
+    const { beta, gamma, x0, y0 } = mission;
+
+    // Water under parabola
+    ctx.beginPath();
+    let started = false;
+    for (let px = 0; px <= plotW; px += 2) {
+      const xWorld = xMin + (px / plotW) * (xMax - xMin);
+      const yWorld = parabolaY(xWorld, beta, gamma);
+      const X = padX + px, Y = sy(yWorld);
+      if (!started) { ctx.moveTo(X, Y); started = true; } else ctx.lineTo(X, Y);
+    }
+    ctx.lineTo(W - padX, H - padY);
+    ctx.lineTo(padX, H - padY);
+    ctx.closePath();
+    const water = ctx.createLinearGradient(0, padY, 0, H);
+    water.addColorStop(0, 'rgba(0,180,255,.14)');
+    water.addColorStop(1, 'rgba(0,60,140,.06)');
+    ctx.fillStyle = water; ctx.fill();
+
+    // Parabola
+    ctx.beginPath(); started = false;
+    for (let px = 0; px <= plotW; px += 1) {
+      const xWorld = xMin + (px / plotW) * (xMax - xMin);
+      const yWorld = parabolaY(xWorld, beta, gamma);
+      const X = padX + px, Y = sy(yWorld);
+      if (!started) { ctx.moveTo(X, Y); started = true; } else ctx.lineTo(X, Y);
+    }
+    ctx.shadowColor = 'rgba(0,220,255,.7)'; ctx.shadowBlur = 12;
+    ctx.strokeStyle = 'rgba(120,240,255,.95)'; ctx.lineWidth = 2.4;
+    ctx.stroke();
+    ctx.shadowBlur = 0;
+
+    // Source S
+    const Sx = sx(x0), Sy = sy(y0);
+    const halo = ctx.createRadialGradient(Sx, Sy, 0, Sx, Sy, 22);
+    halo.addColorStop(0, 'rgba(255,100,100,.55)');
+    halo.addColorStop(1, 'rgba(255,0,0,0)');
+    ctx.fillStyle = halo; ctx.fillRect(Sx - 24, Sy - 24, 48, 48);
+    ctx.fillStyle = '#1a2540'; ctx.strokeStyle = '#ff5566'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.arc(Sx, Sy, 8, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#ff3344';
+    ctx.beginPath(); ctx.arc(Sx, Sy, 3, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#ffd0d0';
+    ctx.font = 'bold 12px JetBrains Mono, monospace';
+    ctx.textAlign = 'left'; ctx.textBaseline = 'bottom';
+    ctx.fillText('S(' + x0 + ', ' + y0 + ')', Sx + 12, Sy - 8);
+
+    // Equation label
+    ctx.fillStyle = 'rgba(120,240,255,.95)';
+    ctx.font = 'bold 13px JetBrains Mono, monospace';
+    ctx.textAlign = 'left'; ctx.textBaseline = 'top';
+    const betaTerm = beta === 0 ? '' : ' ' + signed(beta) + 'x';
+    const gammaTerm = gamma === 0 ? '' : ' ' + signed(gamma);
+    ctx.fillText('f(x) = -x²' + betaTerm + gammaTerm, padX + 6, padY + 6);
+
+    // Laser beam
+    if (firedSlope !== null) {
+      const slope = firedSlope;
+      ctx.save();
+      ctx.beginPath(); ctx.rect(padX, padY, plotW, plotH); ctx.clip();
+      const x1 = xMin - 2, x2 = xMax + 2;
+      const y1 = lineY(x1, slope, x0, y0);
+      const y2 = lineY(x2, slope, x0, y0);
+      const beam = (xa, ya) => {
+        const X1 = Sx, Y1 = Sy;
+        const X2 = sx(xa), Y2 = sy(ya);
+        const Xp = X1 + (X2 - X1) * animProgress;
+        const Yp = Y1 + (Y2 - Y1) * animProgress;
+        ctx.shadowColor = 'rgba(255,60,60,.95)'; ctx.shadowBlur = 16;
+        ctx.strokeStyle = 'rgba(255,80,100,.95)'; ctx.lineWidth = 2.8;
+        ctx.beginPath(); ctx.moveTo(X1, Y1); ctx.lineTo(Xp, Yp); ctx.stroke();
+        ctx.shadowBlur = 24;
+        ctx.strokeStyle = 'rgba(255,230,230,.95)'; ctx.lineWidth = 1.2;
+        ctx.beginPath(); ctx.moveTo(X1, Y1); ctx.lineTo(Xp, Yp); ctx.stroke();
+        ctx.shadowBlur = 0;
+      };
+      beam(x1, y1); beam(x2, y2);
+      ctx.restore();
+
+      if (verdict === 'tangent' && animProgress >= 1) {
+        const xt = (beta - slope) / 2;
+        const yt = parabolaY(xt, beta, gamma);
+        const Tx = sx(xt), Ty = sy(yt);
+        const tg = ctx.createRadialGradient(Tx, Ty, 0, Tx, Ty, 28);
+        tg.addColorStop(0, 'rgba(180,255,180,.85)');
+        tg.addColorStop(1, 'rgba(80,255,80,0)');
+        ctx.fillStyle = tg; ctx.fillRect(Tx - 30, Ty - 30, 60, 60);
+        ctx.fillStyle = '#a8ffb0';
+        ctx.beginPath(); ctx.arc(Tx, Ty, 5, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#0b1a0e';
+        ctx.font = 'bold 11px JetBrains Mono, monospace';
+        ctx.textAlign = 'left';
+        ctx.fillText('T(' + fmt(xt) + ', ' + fmt(yt) + ')', Tx + 8, Ty - 6);
+      }
+
+      if (verdict === 'secant' && animProgress >= 1) {
+        const B = slope - beta;
+        const C = y0 - gamma - slope * x0;
+        const disc = B * B - 4 * C;
+        if (disc > 0) {
+          const sq = Math.sqrt(disc);
+          const xa = (-B + sq) / 2, xb = (-B - sq) / 2;
+          [xa, xb].forEach((xi) => {
+            const yi = parabolaY(xi, beta, gamma);
+            const Ix = sx(xi), Iy = sy(yi);
+            ctx.fillStyle = '#ffaa44';
+            ctx.beginPath(); ctx.arc(Ix, Iy, 4.5, 0, Math.PI * 2); ctx.fill();
+            ctx.strokeStyle = '#ffdd88'; ctx.lineWidth = 1.5; ctx.stroke();
+          });
+        }
+      }
+    }
+  }
+
+  // ====== UI UPDATE ======
+  function renderInfo() {
+    const { beta, gamma, x0, y0, tangentSlopes } = mission;
+    const betaTerm = beta === 0 ? '' : ' ' + signed(beta) + 'x';
+    const gammaTerm = gamma === 0 ? '' : ' ' + signed(gamma);
+    eqText.textContent = 'f(x) = -x²' + betaTerm + gammaTerm;
+    srcText.textContent = 'S(' + x0 + ', ' + y0 + ')';
+
+    // Method hints
+    const moveStr = '-x²' + betaTerm + gammaTerm + ' = λx + ' + y0 + ' - ' + x0 + 'λ';
+    const standardB = '(λ ' + signed(-beta) + ')';
+    const standardC = '(' + y0 + ' ' + signed(-gamma) + ' - ' + x0 + 'λ)';
+    const discBcoef = '(' + (4 * x0) + ' ' + signed(-2 * beta) + ')';
+    const discCnum = '(' + (beta * beta) + ' ' + signed(-4 * y0) + ' ' + signed(4 * gamma) + ')';
+
+    methodList.innerHTML = `
+      <li>Ευθεία λέιζερ από S: <span class="formula">y - ${y0} = λ(x - ${x0})</span></li>
+      <li>Σύστημα ευθεία ∩ παραβολή:<br><span class="formula">${moveStr}</span></li>
+      <li>Σε μορφή Ax² + Bx + Γ = 0:<br><span class="formula">x² + ${standardB}x + ${standardC} = 0</span></li>
+      <li>Συνθήκη εφαπτομένης: <span style="color:#ffd24a;font-weight:700;">D = B² - 4AΓ = 0</span></li>
+      <li>Δευτεροβάθμια ως προς λ:<br><span class="formula">λ² + ${discBcoef}·λ + ${discCnum} = 0</span></li>
+      <li>Λύσε ως προς λ — θα βρεις 2 ακέραιες τιμές (οι δύο εφαπτόμενες).</li>
+    `;
+
+    const sorted = tangentSlopes.slice().sort((a, b) => a - b);
+    if (showSolution) {
+      solBox.style.display = 'block';
+      solBox.innerHTML = `
+        <div class="solution">
+          <div class="label-mini" style="color:#a4f7c0;">Σωστές κλίσεις λ</div>
+          <div class="solution-l">λ₁ = ${sorted[0]}</div>
+          <div class="solution-l">λ₂ = ${sorted[1]}</div>
+          <div style="font-size:11px;color:#a4f7c0;font-family:'JetBrains Mono',monospace;margin-top:4px;">
+            (Με χρήση λύσης: +2 πόντοι αντί για 10)
+          </div>
+        </div>
+      `;
+    } else {
+      solBox.style.display = 'none';
+      solBox.innerHTML = '';
+    }
+  }
+
+  function renderStats() {
+    scoreEl.textContent = score;
+    streakEl.textContent = streak + '🔥';
+    accEl.textContent = (attempts > 0 ? Math.round((score / Math.max(1, attempts * 10)) * 100) : 0) + '%';
+  }
+
+  function renderVerdict() {
+    if (verdict === 'tangent') {
+      verdictEl.innerHTML = `
+        <div class="v-card v-success">
+          <div class="v-title" style="text-shadow:0 0 8px rgba(108,255,156,.6);">✔ ΕΦΑΠΤΟΜΕΝΗ — Αισθητήρας Ενεργοποιήθηκε</div>
+          <div class="v-sub">Η ακτίνα γλείφει την επιφάνεια του νερού. D = 0. Λάμβδα σωστό!</div>
+        </div>`;
+    } else if (verdict === 'secant') {
+      verdictEl.innerHTML = `
+        <div class="v-card v-fail">
+          <div class="v-title" style="text-shadow:0 0 8px rgba(255,80,90,.6);">✕ ΤΕΜΝΟΥΣΑ — Βραχυκύκλωμα στο Νερό!</div>
+          <div class="v-sub">Η ακτίνα κόβει την παραβολή σε 2 σημεία. D &gt; 0. Δοκίμασε ξανά.</div>
+        </div>`;
+    } else if (verdict === 'miss') {
+      verdictEl.innerHTML = `
+        <div class="v-card v-miss">
+          <div class="v-title">○ ΑΣΤΟΧΙΑ — Καμία Μέτρηση</div>
+          <div class="v-sub">Η ακτίνα δεν ακουμπά την παραβολή. D &lt; 0. Η κλίση είναι λάθος.</div>
+        </div>`;
+    } else {
+      verdictEl.innerHTML = '<div class="v-hint">Υπολόγισε την κλίση λ ώστε η ακτίνα να είναι αυστηρά εφαπτομένη στην παραβολή.</div>';
+    }
+  }
+
+  // ====== ACTIONS ======
+  function fire() {
+    const raw = slopeInput.value.trim().replace(',', '.');
+    if (raw === '') return;
+    const lambda = Number(raw);
+    if (Number.isNaN(lambda)) return;
+
+    const { beta, gamma, x0, y0 } = mission;
+    const B = lambda - beta;
+    const C = y0 - gamma - lambda * x0;
+    const disc = B * B - 4 * C;
+    const tol = 1e-4;
+    if (Math.abs(disc) < tol) verdict = 'tangent';
+    else if (disc > 0) verdict = 'secant';
+    else verdict = 'miss';
+
+    firedSlope = lambda;
+    attempts++;
+    if (verdict === 'tangent') {
+      score += showSolution ? 2 : 10;
+      streak++;
+    } else {
+      streak = 0;
+    }
+
+    renderStats();
+    renderVerdict();
+
+    if (animRaf) cancelAnimationFrame(animRaf);
+    animProgress = 0;
+    const start = performance.now();
+    const dur = 600;
+    const step = (t) => {
+      const p = Math.min(1, (t - start) / dur);
+      animProgress = p;
+      draw();
+      if (p < 1) animRaf = requestAnimationFrame(step);
+    };
+    animRaf = requestAnimationFrame(step);
+  }
+
+  function newMission() {
+    mission = generateMission();
+    firedSlope = null;
+    verdict = null;
+    animProgress = 0;
+    showSolution = false;
+    slopeInput.value = '';
+    renderInfo();
+    renderVerdict();
+    draw();
+  }
+
+  // ====== EVENTS ======
+  fireBtn.addEventListener('click', fire);
+  newBtn.addEventListener('click', newMission);
+  slopeInput.addEventListener('keydown', (e) => { if (e.key === 'Enter') fire(); });
+  hintBtn.addEventListener('click', () => {
+    showHints = !showHints;
+    hintPanel.style.display = showHints ? 'block' : 'none';
+  });
+  solBtn.addEventListener('click', () => {
+    showSolution = !showSolution;
+    solBtn.textContent = showSolution ? 'Απόκρυψη Λύσης' : 'Δείξε Λύση';
+    renderInfo();
+  });
+  window.addEventListener('resize', draw);
+
+  // ====== BOOT ======
+  renderInfo();
+  renderStats();
+  renderVerdict();
+  draw();
+})();
+</script>
+</body>
+</html>
