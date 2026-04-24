@@ -271,6 +271,7 @@
   let usedSolution = false;
   let showHints = false;
   let showSolution = false;
+  let timeNow = 0;
 
   // ====== DOM ======
   const cvs = document.getElementById('cvs');
@@ -408,7 +409,9 @@
 
     const { beta, gamma, x0, y0 } = mission;
 
-    // Water under parabola
+    // Water under parabola — animated drainage channel
+    const t = timeNow;
+    ctx.save();
     ctx.beginPath();
     let started = false;
     for (let px = 0; px <= plotW; px += 2) {
@@ -421,9 +424,42 @@
     ctx.lineTo(padX, H - padY);
     ctx.closePath();
     const water = ctx.createLinearGradient(0, padY, 0, H);
-    water.addColorStop(0, 'rgba(0,180,255,.14)');
-    water.addColorStop(1, 'rgba(0,60,140,.06)');
+    water.addColorStop(0, 'rgba(40,160,220,.32)');
+    water.addColorStop(0.5, 'rgba(20,90,180,.42)');
+    water.addColorStop(1, 'rgba(0,30,90,.55)');
     ctx.fillStyle = water; ctx.fill();
+    ctx.clip();
+
+    // Caustic shimmer bands
+    ctx.globalAlpha = 0.22;
+    for (let i = 0; i < 7; i++) {
+      const baseY = padY + plotH * (0.42 + 0.08 * i);
+      const yPos = baseY + Math.sin(t * 0.8 + i * 1.7) * 9;
+      const g = ctx.createLinearGradient(0, yPos - 8, 0, yPos + 8);
+      g.addColorStop(0, 'rgba(120,220,255,0)');
+      g.addColorStop(0.5, 'rgba(150,240,255,.55)');
+      g.addColorStop(1, 'rgba(120,220,255,0)');
+      ctx.fillStyle = g;
+      ctx.fillRect(0, yPos - 8, W, 16);
+    }
+    ctx.globalAlpha = 1;
+
+    // Bubbles rising
+    for (let i = 0; i < 18; i++) {
+      const seedX = (i * 73) % plotW;
+      const drift = Math.sin(t * 0.5 + i) * 14;
+      const bx = padX + seedX + drift;
+      const cycle = 4 + (i % 5) * 0.6;
+      const phase = ((t + i * 0.31) % cycle) / cycle;
+      const by = (H - padY) - phase * plotH * 0.85;
+      const r = 1.2 + (i % 3) * 0.6;
+      const a = (1 - phase) * 0.7;
+      ctx.fillStyle = 'rgba(200,240,255,' + a + ')';
+      ctx.beginPath(); ctx.arc(bx, by, r, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = 'rgba(255,255,255,' + (a * 0.6) + ')';
+      ctx.beginPath(); ctx.arc(bx - r * 0.3, by - r * 0.3, r * 0.4, 0, Math.PI * 2); ctx.fill();
+    }
+    ctx.restore();
 
     // Parabola
     ctx.beginPath(); started = false;
@@ -437,6 +473,51 @@
     ctx.strokeStyle = 'rgba(120,240,255,.95)'; ctx.lineWidth = 2.4;
     ctx.stroke();
     ctx.shadowBlur = 0;
+
+    // Rain falling above water surface
+    ctx.save();
+    ctx.beginPath(); ctx.rect(padX, padY, plotW, plotH); ctx.clip();
+    ctx.strokeStyle = 'rgba(170,220,255,.55)'; ctx.lineWidth = 1.1;
+    for (let i = 0; i < 70; i++) {
+      const sp = 220 + ((i * 13) % 180);
+      const cycleLen = H + 60;
+      const phase = (t * sp + i * 53) % cycleLen;
+      const yTop = -20 + phase;
+      let xTop = ((i * 97) % (W + 200)) - phase * 0.22;
+      while (xTop < -20) xTop += W + 200;
+      while (xTop > W + 20) xTop -= W + 200;
+      const len = 12;
+      const xBot = xTop - 0.22 * len;
+      const yBot = yTop + len;
+      const xWorld = xMin + ((xTop - padX) / plotW) * (xMax - xMin);
+      const surfY = sy(parabolaY(xWorld, beta, gamma));
+      if (yTop < surfY) {
+        const yEnd = Math.min(yBot, surfY);
+        ctx.beginPath();
+        ctx.moveTo(xTop, yTop);
+        ctx.lineTo(xBot, yEnd);
+        ctx.stroke();
+      }
+    }
+    // Splash ripples on water surface
+    for (let i = 0; i < 8; i++) {
+      const sp2 = 0.9 + (i % 4) * 0.4;
+      const cycle2 = 1.6;
+      const ph = ((t * sp2 + i * 0.41) % cycle2) / cycle2;
+      const sxR = padX + ((i * 191) % plotW) + Math.sin(t * 0.3 + i) * 10;
+      const xWorld = xMin + ((sxR - padX) / plotW) * (xMax - xMin);
+      const yWorld = parabolaY(xWorld, beta, gamma);
+      if (yWorld < yMin) continue;
+      const syR = sy(yWorld);
+      const r = 2 + ph * 14;
+      const a = (1 - ph) * 0.45;
+      ctx.strokeStyle = 'rgba(180,230,255,' + a + ')';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.ellipse(sxR, syR, r, r * 0.35, 0, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+    ctx.restore();
 
     // Source S
     const Sx = sx(x0), Sy = sy(y0);
@@ -665,7 +746,17 @@
   renderInfo();
   renderStats();
   renderVerdict();
-  draw();
+
+  // Continuous animation loop for water shimmer, bubbles, and rain
+  let lastTick = performance.now();
+  function loop(now) {
+    const dt = Math.min(0.05, (now - lastTick) / 1000);
+    lastTick = now;
+    timeNow += dt;
+    draw();
+    requestAnimationFrame(loop);
+  }
+  requestAnimationFrame(loop);
 })();
 </script>
 </body>
